@@ -6,6 +6,7 @@ builder.Services.AddOpenApi();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")!;
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+builder.Services.AddSingleton<OrderPublisher>();
 
 var app = builder.Build();
 
@@ -21,7 +22,7 @@ app.MapGet("/menu", async (NpgsqlDataSource db) =>
         "SELECT id, name, price, is_available AS isAvailable FROM menu_items ORDER BY id");
     return Results.Ok(items);
 });
-app.MapPost("/orders", async (CreateOrderRequest req, NpgsqlDataSource db) =>
+app.MapPost("/orders", async (CreateOrderRequest req, NpgsqlDataSource db, OrderPublisher publisher) =>
 {
     if (string.IsNullOrWhiteSpace(req.CustomerName) || req.Items is null || req.Items.Count == 0)
         return Results.BadRequest(new { error = "customerName và items là bắt buộc" });
@@ -51,6 +52,14 @@ app.MapPost("/orders", async (CreateOrderRequest req, NpgsqlDataSource db) =>
             new { orderId, item.MenuItemId, item.Quantity }, tx);
     }
     await tx.CommitAsync();
+        try
+    {
+        await publisher.PublishOrderCreatedAsync(orderId);
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Không publish được đơn {orderId}: {ex.Message}");
+    }
 
     return Results.Created($"/orders/{orderId}", new { id = orderId, status = "Pending" });
 });
