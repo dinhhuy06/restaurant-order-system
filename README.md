@@ -95,7 +95,7 @@ Client -> Order API -> RabbitMQ -> Kitchen Worker -> RabbitMQ -> Notification Se
 3. Thử: `GET /menu`, `POST /orders`, `GET /orders`, `GET /orders/{id}`
 4. Xem message trong RabbitMQ: http://localhost:15672 (guest/guest), queue `order.created`
 5. Chạy Kitchen Worker: `cd kitchen-worker && dotnet run`
-
+6. Chạy Notification Service: `cd notification-service && dotnet run` (chạy trước Kitchen Worker)
 
 (Sẽ cập nhật)
 
